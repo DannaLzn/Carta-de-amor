@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Para ti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* ===== Paleta ===== */
+  :root{
+    --noche:#1c1730; --noche2:#3a1f40;
+    --papel:#f6e7c8; --papel-sombra:#e6cfa3;
+    --tinta:#3a2616; --marco:#4a2f1b; --borde-suave:#c9a46b;
+    --corazon:#d63a48; --pasto:#5d9b3a; --tierra:#6b4a2f;
+    --pixel-title:'Press Start 2P', 'Courier New', monospace;
+    --pixel-body:'VT323', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:var(--pixel-body);
+    color:var(--tinta);
+    background:linear-gradient(180deg,var(--noche) 0%,var(--noche2) 100%) fixed;
+    -webkit-tap-highlight-color:transparent;
+    overflow-x:hidden;
+  }
+  /* Suelo sutil tipo bloque de pasto */
+  .suelo{
+    position:fixed; left:0; right:0; bottom:0; height:30px; z-index:0; pointer-events:none;
+    background:
+      linear-gradient(var(--pasto) 0 10px, transparent 10px),
+      repeating-linear-gradient(90deg,#6f5033 0 16px,#624529 16px 32px);
+    border-top:4px solid #447a2b; opacity:.9;
+  }
+  /* Árboles pequeños sobre el pasto (fondo) */
+  .arboles{position:fixed; left:0; right:0; bottom:26px; height:90px; z-index:0; pointer-events:none}
+  .arboles svg{position:absolute; bottom:0; opacity:.88}
+  .arboles .casa{position:absolute; bottom:0}
+  .arboles .casa svg{position:static; display:block}
+  .humo{position:absolute; top:-4px; background:rgba(246,231,200,.55); opacity:0; animation:humo 7s ease-in infinite}
+  @keyframes humo{
+    0%{opacity:0; transform:translate(0,0)}
+    15%{opacity:.4}
+    100%{opacity:0; transform:translate(14px,-46px) scale(1.5)}
+  }
+  #particulas{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
+
+  .escena{
+    position:relative; z-index:1; min-height:100svh;
+    display:flex; align-items:center; justify-content:center;
+    padding:28px 16px 64px;
+  }
+
+  /* ===== Sobre ===== */
+  .sobre-wrap{
+    display:flex; flex-direction:column; align-items:center; gap:34px;
+    padding-top:12vh; transition:opacity .6s ease, transform .6s ease;
+  }
+  .sobre-wrap.sale{opacity:0; transform:translateY(40px) scale(.95)}
+  .sobre-wrap.fuera{display:none}
+  .sobre{
+    all:unset; cursor:pointer; position:relative; display:block;
+    width:min(80vw,340px); aspect-ratio:3/2; perspective:900px;
+    filter:drop-shadow(6px 8px 0 rgba(0,0,0,.35));
+    animation:flota 3.2s steps(8) infinite;
+  }
+  .sobre:focus-visible{outline:4px solid #ffd86b; outline-offset:10px}
+  @keyframes flota{50%{transform:translateY(-6px)}}
+  .sobre.abierto{animation:none}
+  .papel-asoma{
+    position:absolute; left:9%; right:9%; top:6%; height:82%;
+    background:var(--papel); border:4px solid var(--marco); z-index:1;
+    transition:transform .8s ease .25s;
+  }
+  .sobre.abierto .papel-asoma{transform:translateY(-42%)}
+  .frente{
+    position:absolute; inset:0; z-index:2; background:#b78647; border:4px solid var(--marco); overflow:hidden;
+  }
+  .frente::before,.frente::after,.frente i{content:''; position:absolute; inset:0; display:block}
+  .frente::before{background:#c89f61; clip-path:polygon(0 0,52% 56%,0 100%)}
+  .frente::after{background:#c89f61; clip-path:polygon(100% 0,48% 56%,100% 100%)}
+  .frente i{background:#d6b074; clip-path:polygon(0 100%,50% 54%,100% 100%)}
+  .solapa{
+    position:absolute; left:0; right:0; top:0; height:56%; z-index:3;
+    transform-origin:top center; transition:transform .7s ease, z-index 0s .35s;
+    filter:drop-shadow(0 3px 0 rgba(0,0,0,.25));
+  }
+  .solapa span{position:absolute; inset:0; display:block; background:var(--marco); clip-path:polygon(0 0,100% 0,50% 100%)}
+  .solapa span + span{background:#d6a85f; clip-path:polygon(2.5% 0,97.5% 0,50% 92%)}
+  .sobre.abierto .solapa{transform:rotateX(180deg); z-index:0}
+  .sello{
+    position:absolute; left:50%; top:52%; width:15%; z-index:4; transform:translate(-50%,-50%);
+    transition:opacity .3s ease;
+  }
+  .sobre.abierto .sello{opacity:0}
+  .pista{
+    font-family:var(--pixel-title); font-size:.62rem; line-height:1.8; color:var(--papel);
+    text-align:center; animation:parpadeo 1.6s steps(2) infinite; letter-spacing:.04em;
+  }
+  @keyframes parpadeo{50%{opacity:.35}}
+
+  /* ===== Carta ===== */
+  .carta{
+    display:none; width:min(100%,640px); position:relative;
+    background:var(--papel); border:4px solid var(--marco);
+    box-shadow:0 0 0 4px var(--papel-sombra), 0 0 0 8px var(--marco), 12px 14px 0 4px rgba(0,0,0,.35);
+    padding:clamp(18px,4.5vw,34px);
+    margin:8px 8px 14px;
+  }
+  .carta.visible{display:block; animation:entra .95s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes entra{from{opacity:0; transform:translateY(34px) scale(.93)} to{opacity:1; transform:none}}
+  .carta::before{ /* marco interior punteado */
+    content:''; position:absolute; inset:8px; border:3px dotted var(--borde-suave); pointer-events:none;
+  }
+
+  .escenario{
+    position:relative; display:grid; grid-template-columns:1fr auto 1fr; align-items:end; gap:clamp(6px,2vw,16px);
+    padding-bottom:18px; margin-bottom:20px; border-bottom:4px dotted var(--borde-suave);
+  }
+  .escenario img{display:block; image-rendering:pixelated; object-fit:contain}
+  .pj{width:100%; max-height:clamp(96px,28vw,170px); justify-self:center}
+  .corazon{width:clamp(44px,12vw,68px); height:auto; align-self:center; animation:latido 1.8s steps(1) infinite}
+  @keyframes latido{0%,60%{transform:scale(1)} 70%{transform:scale(1.12)} 80%{transform:scale(1)} 90%{transform:scale(1.08)}}
+  .falta{
+    width:100%; min-height:clamp(96px,28vw,150px); display:grid; place-items:center; text-align:center;
+    border:3px dashed var(--borde-suave); font-family:var(--pixel-title); font-size:.5rem; line-height:1.8; padding:6px; color:#8a6a3c;
+  }
+
+  .mensaje{
+    margin:0; position:relative; padding:0 4px;
+    font-size:clamp(1.45rem,4.9vw,1.95rem); line-height:1.32; letter-spacing:.01em; color:var(--tinta);
+  }
+  .mensaje .saludo{
+    display:block; font-family:var(--pixel-title); font-size:clamp(.78rem,3.1vw,1.05rem);
+    line-height:1.7; color:var(--corazon); margin-bottom:14px;
+  }
+  .mensaje .final{
+    display:block; margin-top:14px; font-family:var(--pixel-title); color:var(--corazon);
+    font-size:clamp(.8rem,3.2vw,1.05rem); text-align:right;
+  }
+  .pie{display:flex; justify-content:center; gap:10px; margin-top:22px}
+  .pie svg{width:20px; height:auto; opacity:.9}
+
+  /* ===== Música ===== */
+  .musica{
+    position:fixed; top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); z-index:10;
+    display:flex; align-items:center; gap:8px; padding:6px 10px;
+    background:rgba(28,23,48,.6); border:3px solid rgba(246,231,200,.35); backdrop-filter:blur(2px);
+    opacity:.75; transition:opacity .25s;
+  }
+  .musica:hover,.musica:focus-within{opacity:1}
+  .musica button{all:unset; cursor:pointer; display:grid; place-items:center; width:26px; height:26px}
+  .musica button:focus-visible{outline:3px solid #ffd86b}
+  .musica svg{width:22px; height:22px}
+  .musica input[type=range]{width:70px; accent-color:var(--corazon); height:18px}
+  @media (max-width:420px){ .musica input[type=range]{width:54px} }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particulas" aria-hidden="true"></canvas>
+<div class="suelo" aria-hidden="true"></div>
+<div class="arboles" id="arboles" aria-hidden="true"></div>
+
+<!-- Control de música discreto -->
+<div class="musica" role="group" aria-label="Música de fondo">
+  <button id="btnMusica" type="button" aria-label="Activar música" aria-pressed="false"></button>
+  <input id="volumen" type="range" min="0" max="100" value="20" aria-label="Volumen">
+</div>
+
+<main class="escena">
+
+  <!-- Estado inicial: sobre cerrado -->
+  <div class="sobre-wrap" id="sobreWrap">
+    <button class="sobre" id="sobre" type="button" aria-label="Abrir la carta">
+      <div class="papel-asoma"></div>
+      <div class="frente"><i></i></div>
+      <div class="solapa"><span></span><span></span></div>
+      <div class="sello" id="sello"></div>
+    </button>
+    <p class="pista">Toca el sobre<br>para abrirlo</p>
+  </div>
+
+  <!-- Carta -->
+  <article class="carta" id="carta" aria-live="polite">
+    <div class="escenario">
+      <!-- IMÁGENES: coloca estos archivos en la misma carpeta que este HTML -->
+      <img class="pj" src="personaje1.png" alt="Personaje de Minecraft 1" data-archivo="personaje1.png">
+      <img class="corazon" src="corazon-minecraft.png" alt="Corazón de Minecraft" data-archivo="corazon-minecraft.png" data-corazon="1">
+      <img class="pj" src="personaje2.png" alt="Personaje de Minecraft 2" data-archivo="personaje2.png">
+    </div>
+
+    <p class="mensaje"><span class="saludo">Feliz 7 mesesitos, mi amor.</span> Hoy cumplimos un mes más y créeme que he sido muy feliz—no solo este mes, sino en cada uno de los meses desde que te conocí. Gracias por aparecer en mi vida, por alegrar mis días y por hacer que todo se sienta más bonito a tu lado. Espero que estemos muchos años más juntas, construyendo un montón de recuerdos. <span class="final">Te amo.</span></p>
+
+    <div class="pie" id="pie" aria-hidden="true"></div>
+  </article>
+
+</main>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN DE MÚSICA
+   ---------------------------------------------------------
+   Para usar tu propia canción, escribe aquí la ruta del archivo,
+   por ejemplo:  const AUDIO_FILE = "mi-musica.mp3";
+   (.mp3 u .ogg, en la misma carpeta que este HTML).
+   Si lo dejas vacío (""), se genera una melodía suave con Web Audio.
+   ========================================================= */
+const AUDIO_FILE = "cancion.mp3";  // <--- Cambia aquí si quieres tu propia música
+
+/* ---------- Corazón pixelado (se reutiliza en sello, pie y partículas) ---------- */
+const HEART = ["0110110","1111111","1111111","0111110","0011100","0001000"];
+function heartSVG(color, hi){
+  let r = '';
+  HEART.forEach((row,y)=>[...row].forEach((c,x)=>{ if(c==='1') r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
+  return `<svg viewBox="0 0 7 6" shape-rendering="crispEdges" fill="${color}" xmlns="http://www.w3.org/2000/svg">${r}<rect x="1" y="1" width="1" height="1" fill="${hi||'#ff9aa5'}"/></svg>`;
+}
+document.getElementById('sello').innerHTML = heartSVG('#d63a48');
+document.getElementById('pie').innerHTML = [0,1,2].map(()=>heartSVG('#d63a48')).join('');
+
+/* ---------- Imágenes: si falta una, se muestra un marcador limpio ---------- */
+document.querySelectorAll('.escenario img').forEach(img=>{
+  img.addEventListener('error',()=>{
+    if(img.dataset.corazon){
+      const w = document.createElement('div'); w.className='corazon'; w.innerHTML = heartSVG('#d63a48');
+      img.replaceWith(w);
+    }else{
+      const d = document.createElement('div'); d.className='falta'; d.textContent = img.dataset.archivo;
+      img.replaceWith(d);
+    }
+  });
+});
+
+/* ---------- Apertura del sobre ---------- */
+const sobre = document.getElementById('sobre');
+const wrap  = document.getElementById('sobreWrap');
+const carta = document.getElementById('carta');
+let abierta = false;
+sobre.addEventListener('click', ()=>{
+  if(abierta) return; abierta = true;
+  sobre.classList.add('abierto');
+  sobre.disabled = true;
+  iniciarMusica();                         // el clic permite iniciar el audio
+  setTimeout(()=>wrap.classList.add('sale'), 900);
+  setTimeout(()=>{
+    wrap.classList.add('fuera');
+    carta.classList.add('visible');
+    window.scrollTo(0,0);
+  }, 1550);
+});
+
+/* =========================================================
+   MÚSICA
+   ========================================================= */
+const btn = document.getElementById('btnMusica');
+const vol = document.getElementById('volumen');
+const ICON_ON  = '<svg viewBox="0 0 11 11" shape-rendering="crispEdges" fill="#f6e7c8"><rect x="0" y="4" width="3" height="3"/><rect x="3" y="3" width="1" height="5"/><rect x="4" y="2" width="1" height="7"/><rect x="5" y="1" width="1" height="9"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="4" width="1" height="3"/><rect x="7" y="7" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="10" y="3" width="1" height="5"/><rect x="9" y="8" width="1" height="1"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 11 11" shape-rendering="crispEdges" fill="#f6e7c8"><rect x="0" y="4" width="3" height="3"/><rect x="3" y="3" width="1" height="5"/><rect x="4" y="2" width="1" height="7"/><rect x="5" y="1" width="1" height="9"/><g fill="#d63a48"><rect x="7" y="3" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/></g></svg>';
+
+let sonando = false, ctx = null, master = null, timer = null, siguiente = 0, paso = 0, audioEl = null;
+const volumenReal = () => (vol.value/100) * 0.6;   // volumen bajo por defecto
+
+function pintarBoton(){
+  btn.innerHTML = sonando ? ICON_ON : ICON_OFF;
+  btn.setAttribute('aria-pressed', sonando);
+  btn.setAttribute('aria-label', sonando ? 'Silenciar música' : 'Activar música');
+}
+pintarBoton();
+
+/* --- Melodía ambiental generada (piano/chime suave) --- */
+const mtof = m => 440 * Math.pow(2, (m-69)/12);
+// Progresión Am – F – C – G (notas MIDI)
+const ACORDES = [[57,60,64,69],[53,57,60,65],[60,64,67,72],[55,59,62,67]];
+const PATRON  = [0,1,2,3,2,1,2,1];
+const PASO_S  = 0.78;
+
+function montarAudio(){
+  if(ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = 0;
+  const delay = ctx.createDelay(1); delay.delayTime.value = 0.42;
+  const fb = ctx.createGain(); fb.gain.value = 0.32;
+  const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 2200;
+  delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(master);
+  master.connect(ctx.destination);
+  ctx._send = delay;
+}
+function nota(midi, t, v){
+  const f = mtof(midi), g = ctx.createGain();
+  const o1 = ctx.createOscillator(); o1.type='sine'; o1.frequency.value = f;
+  const o2 = ctx.createOscillator(); o2.type='triangle'; o2.frequency.value = f*2;
+  const g2 = ctx.createGain(); g2.gain.value = 0.18;
+  o1.connect(g); o2.connect(g2); g2.connect(g);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(v, t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+2.6);
+  g.connect(master); g.connect(ctx._send);
+  o1.start(t); o2.start(t); o1.stop(t+2.7); o2.stop(t+2.7);
+}
+function programar(){
+  while(siguiente < ctx.currentTime + 1.2){
+    const ac = ACORDES[Math.floor(paso/8) % ACORDES.length];
+    nota(ac[PATRON[paso%8]], siguiente, 0.32);
+    if(paso%8===0) nota(ac[0]-12, siguiente, 0.22);
+    if(Math.random()<0.16) nota(ac[3]+12, siguiente+PASO_S/2, 0.1);
+    siguiente += PASO_S; paso++;
+  }
+}
+function iniciarMusica(){
+  if(sonando) return;
+  sonando = true; pintarBoton();
+  if(AUDIO_FILE){
+    if(!audioEl){ audioEl = new Audio(AUDIO_FILE); audioEl.loop = true; }
+    audioEl.volume = Math.min(1, vol.value/100);
+    audioEl.play().catch(()=>{});
+    return;
+  }
+  montarAudio();
+  ctx.resume();
+  master.gain.cancelScheduledValues(ctx.currentTime);
+  master.gain.setTargetAtTime(volumenReal(), ctx.currentTime, 0.8);   // entrada suave
+  siguiente = ctx.currentTime + 0.2;
+  clearInterval(timer); timer = setInterval(programar, 300);
+}
+function pausarMusica(){
+  if(!sonando) return;
+  sonando = false; pintarBoton();
+  if(audioEl){ audioEl.pause(); return; }
+  clearInterval(timer);
+  master.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+}
+btn.addEventListener('click', ()=> sonando ? pausarMusica() : iniciarMusica());
+vol.addEventListener('input', ()=>{
+  if(audioEl) audioEl.volume = Math.min(1, vol.value/100);
+  else if(master && sonando) master.gain.setTargetAtTime(volumenReal(), ctx.currentTime, 0.1);
+});
+
+/* =========================================================
+   ÁRBOLES pixelados sobre el pasto (pocos y pequeños)
+   ========================================================= */
+(function(){
+  const TIPOS = [
+    { filas:["..ggggg..",".gllgggg.","gllgggggg","ggggggggg","gggggglgg",".ggggggg.","...ttt...","...ttt...","...ttt..."],
+      col:{g:'#3f7a2c', l:'#5d9b3a', t:'#5a3d24'} },
+    { filas:["....g....","...gng...","..ggggg..","...gggg..","..ggggg..",".ggggggg.","....t....","....t...."],
+      col:{g:'#2f6b3a', l:'#3f8a4a', n:'#3f8a4a', t:'#5a3d24'} }
+  ];
+  // Casita pixelada: techo rojo, chimenea de piedra (filas 0–4), ventana y puerta
+  const CASA = {
+    filas:[
+      ".......cccc..",
+      "........cC...",
+      "......r.cC...",
+      ".....rRrcC...",
+      "....rRRRcC...",
+      "...rRRRRRr...",
+      "..rRRRRRRRr..",
+      ".rRRRRRRRRRr.",
+      "rrrrrrrrrrrrr",
+      "..wwwwwwwww..",
+      "..wGGwwDDww..",
+      "..wGGwwDDww..",
+      "..wwwwwDDww..",
+      "..WWWWWWWWW.."
+    ],
+    col:{r:'#7a2f26', R:'#a94a38', c:'#8d8d8d', C:'#666666', w:'#d2b077', W:'#8a6a3c', G:'#9fd3ff', D:'#5a3d24'}
+  };
+  function svgArbol(tipo, s){
+    const f = tipo.filas; let r = '';
+    f.forEach((fila,y)=>[...fila].forEach((ch,x)=>{
+      if(tipo.col[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${tipo.col[ch]}"/>`;
+    }));
+    const ancho = f[0].length;
+    return `<svg width="${ancho*s}" height="${f.length*s}" viewBox="0 0 ${ancho} ${f.length}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`;
+  }
+  const caja = document.getElementById('arboles');
+  let anchoPrevio = 0;
+  function plantar(){
+    const W = innerWidth;
+    if(W === anchoPrevio) return;            // evita rehacer al mostrarse/ocultarse la barra del móvil
+    anchoPrevio = W; caja.innerHTML = '';
+    const paso = W < 600 ? 120 : 190;
+
+    /* Casita con chimenea (y un hilo de humo muy tenue) */
+    const sc = W < 600 ? 3 : 4, anchoCasa = CASA.filas[0].length*sc;
+    const hx = W >= 900 ? Math.round((W+640)/2 + (W-640)/4 - anchoCasa/2)   // en el margen libre junto a la carta
+                        : Math.round(W*0.66);
+    const casa = document.createElement('div');
+    casa.className = 'casa'; casa.style.left = hx + 'px';
+    casa.innerHTML = svgArbol(CASA, sc) +
+      [0,1,2].map(i=>`<span class="humo" style="left:${Math.round(8.2*sc)}px; width:${sc*2}px; height:${sc*2}px; animation-delay:${i*2.4}s"></span>`).join('');
+    caja.appendChild(casa);
+
+    for(let x = 10 + Math.random()*40; x < W-40; x += paso*(0.8 + Math.random()*0.9)){
+      if(x > hx - 36 && x < hx + anchoCasa + 12) continue;      // no encimar árboles sobre la casa
+      const tipo = TIPOS[Math.random() < 0.6 ? 0 : 1], s = 3 + Math.floor(Math.random()*2);
+      const d = document.createElement('div'); d.innerHTML = svgArbol(tipo, s);
+      const el = d.firstChild; el.style.left = Math.round(x) + 'px'; caja.appendChild(el);
+    }
+  }
+  plantar(); addEventListener('resize', plantar);
+})();
+
+/* =========================================================
+   PARTÍCULAS: corazones pixelados y brillos, lentos y tenues
+   ========================================================= */
+(function(){
+  const cv = document.getElementById('particulas'), c = cv.getContext('2d');
+  const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, items = [];
+  const colores = ['#ff8fa0','#d63a48','#ffc2cc'];
+  function medir(){
+    const dpr = Math.min(devicePixelRatio||1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W*dpr; cv.height = H*dpr; c.setTransform(dpr,0,0,dpr,0,0);
+    c.imageSmoothingEnabled = false;
+  }
+  function crear(inicial){
+    const brillo = Math.random() < 0.4;
+    return {
+      brillo, x:Math.random()*W, y: inicial ? Math.random()*H : H+20,
+      s: brillo ? 2 : (3 + Math.floor(Math.random()*2)),           // tamaño del “pixel”
+      v: 6 + Math.random()*10,                                     // px/seg, muy lento
+      fase: Math.random()*6.28, osc: 8+Math.random()*14,
+      a: brillo ? 0.35 : 0.14 + Math.random()*0.14,
+      col: brillo ? '#fff3b0' : colores[Math.floor(Math.random()*colores.length)]
+    };
+  }
+  function iniciar(){
+    medir(); const n = innerWidth < 600 ? 14 : 24;
+    items = Array.from({length:n}, ()=>crear(true));
+  }
+  function dibujar(p, t){
+    const x = p.x + Math.sin(t*0.0005 + p.fase)*p.osc, y = p.y;
+    c.fillStyle = p.col;
+    if(p.brillo){
+      const tw = 0.5 + 0.5*Math.sin(t*0.0012 + p.fase);
+      c.globalAlpha = p.a * tw; const s = p.s*1.5;
+      c.fillRect(x, y-s, s, s*3); c.fillRect(x-s, y, s*3, s);
+    }else{
+      c.globalAlpha = p.a;
+      HEART.forEach((row,j)=>[...row].forEach((ch,i)=>{ if(ch==='1') c.fillRect(Math.round(x+i*p.s), Math.round(y+j*p.s), p.s, p.s); }));
+    }
+  }
+  /* ---------- Mariposa que recorre el fondo con lentitud ---------- */
+  const ALAS = {
+    abierta:["aa..b..aa","aaa.b.aaa","aaaabaaaa",".aaabaaa.",".aa.b.aa."],
+    media:  [".a..b..a.",".aa.b.aa.","..aabaa..","..aabaa..","...a.a..."],
+    cerrada:["....b....","...aba...","...aba...","...aba...","....b...."]
+  };
+  const SECUENCIA = ['abierta','media','cerrada','media'];
+  let bf = null;
+  function mariposa(t, dt){
+    if(!bf) bf = {x:-40, y:H*0.35, base:H*0.35, t:0, dir:1};
+    bf.t += dt;
+    bf.x += bf.dir*(22 + Math.sin(bf.t*0.5)*6)*dt + Math.sin(bf.t*1.3)*8*dt;   // lento
+    bf.base += Math.sin(bf.t*0.17)*10*dt;
+    const lim1 = 70, lim2 = Math.max(lim1+40, H-150);
+    bf.base = Math.min(lim2, Math.max(lim1, bf.base));
+    bf.y = bf.base + Math.sin(bf.t*0.8)*34 + Math.sin(bf.t*0.27)*50;
+    if(bf.x > W+50){ bf.dir = -1; bf.base = lim1 + Math.random()*(lim2-lim1); }
+    if(bf.x < -50){ bf.dir = 1;  bf.base = lim1 + Math.random()*(lim2-lim1); }
+    const fr = ALAS[SECUENCIA[Math.floor(t/170) % 4]], s = 4;
+    const ox = Math.round(bf.x - 4.5*s), oy = Math.round(bf.y - 2.5*s);
+    c.globalAlpha = 0.55;
+    fr.forEach((row,j)=>[...row].forEach((ch,i)=>{
+      if(ch==='.') return;
+      c.fillStyle = ch==='b' ? '#fff3d6' : (i%4===0 || j===0 ? '#d9a0ff' : '#ffb3d1');
+      c.fillRect(ox+i*s, oy+j*s, s, s);
+    }));
+  }
+
+  let last = 0;
+  function bucle(t){
+    const dt = Math.min((t-last)/1000, 0.1); last = t;
+    c.clearRect(0,0,W,H);
+    items.forEach((p,i)=>{
+      if(!reducir) p.y -= p.v*dt;
+      if(p.y < -30) items[i] = crear(false);
+      dibujar(p, t);
+    });
+    mariposa(t, reducir ? 0 : dt);
+    c.globalAlpha = 1;
+    if(!reducir) requestAnimationFrame(bucle);
+  }
+  addEventListener('resize', medir);
+  iniciar(); requestAnimationFrame(bucle);
+})();
+</script>
+</body>
+</html>
